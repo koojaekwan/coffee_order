@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+.env
+
+# Supabase 접속 정보는 절대 커밋하지 않는다
+.streamlit/secrets.toml

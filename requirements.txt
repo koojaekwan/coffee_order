@@ -1,0 +1,3 @@
+# Python 3.9 이상에서 동작하는 버전으로 고정
+streamlit==1.42.2
+supabase>=2.33,<3
