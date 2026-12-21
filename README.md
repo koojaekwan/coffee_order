@@ -8,14 +8,24 @@
 - 주문 데이터는 **Supabase(Postgres)** 에 저장 → 재배포·재시작해도 유지
 - 서버 한 대에서 실행하면 부서원들은 브라우저로 접속 (Streamlit Cloud 배포도 가능)
 
-## 빠른 실행 (로컬)
+## 빠른 실행 (로컬, conda `fast_api` 환경)
+
+이 프로젝트는 **기존 conda 환경 `fast_api`** 를 사용합니다. 별도 `.venv` 를 만들지 않습니다.
 
 1. `.streamlit/secrets.toml` 에 Supabase 접속 정보를 넣습니다. (아래 "설정" 참고)
-2. `run.bat` 더블클릭
-3. 브라우저에서 <http://localhost:8501> 접속
+2. 필요한 패키지를 `fast_api` 환경에 설치합니다.
 
-처음 실행하면 `.venv` 가상환경을 만들고 필요한 패키지를 자동 설치합니다. (Python 3.9 이상 필요)
-이미 `.venv` 가 있으면 바로 서버가 뜹니다.
+   ```powershell
+   conda activate fast_api
+   pip install -r requirements.txt
+   ```
+
+3. `run.bat` 더블클릭 (conda `fast_api` 환경의 python으로 패키지 설치 후 서버 실행)
+   또는 conda 환경을 활성화한 터미널에서 아래 명령을 실행합니다.
+4. 브라우저에서 <http://localhost:8501> 접속
+
+> 다른 conda 환경을 쓰려면 `run.bat` 실행 전에 `CONDA_ENV_NAME` 환경변수를 설정하세요.
+> `fast_api` 환경이 없다면 `conda create -n fast_api python=3.10` 으로 먼저 만드세요.
 
 ## 설정
 
@@ -56,7 +66,7 @@ SUPABASE_KEY = "<publishable 키>"
 
 ## Streamlit Community Cloud 배포
 
-1. GitHub 저장소에 push (`.venv/`, `data/`, `.streamlit/secrets.toml` 제외 — `.gitignore` 처리됨)
+1. GitHub 저장소에 push (`data/`, `.streamlit/secrets.toml` 제외 — `.gitignore` 처리됨)
 2. <https://share.streamlit.io> → **New app** → repo / branch / `app.py` 선택
 3. **Advanced settings → Python version**: `3.11` 또는 `3.12`
 4. **App settings → Secrets** 에 `.streamlit/secrets.toml` 과 같은 내용을 붙여넣기
@@ -119,8 +129,12 @@ SUPABASE_KEY = "<publishable 키>"
 
 ## 직접 실행
 
+conda `fast_api` 환경을 활성화한 뒤 실행합니다.
+
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+conda activate fast_api
+pip install -r requirements.txt
+python -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
 ```
 
 `--server.address`/`--server.port` 는 로컬 LAN 접속용입니다. Cloud 에서는 플랫폼이 포트를 지정하므로

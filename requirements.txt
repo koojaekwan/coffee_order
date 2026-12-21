@@ -1,3 +1,4 @@
-# Python 3.9 이상에서 동작하는 버전으로 고정
+# Pinned for Python 3.9+
 streamlit==1.42.2
 supabase>=2.33,<3
+websockets>=13.1,<16
