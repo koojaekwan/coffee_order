@@ -1,0 +1,5 @@
+# Legacy local Streamlit UI (streamlit_app.py) dependencies.
+# Not used by Vercel deployment.
+streamlit==1.42.2
+supabase>=2.33,<3
+websockets>=13.1,<16

@@ -35,7 +35,7 @@ echo   이 PC:      http://localhost:8501
 echo   같은 부서:  http://^<이 PC의 IP^>:8501
 echo  ============================================================
 echo.
-"%PYEXE%" -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+"%PYEXE%" -m uvicorn app:app --host 0.0.0.0 --port 8501
 goto :eof
 
 :fail

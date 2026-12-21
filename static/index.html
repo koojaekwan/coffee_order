@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CACHI 주문 취합</title>
+<style>
+  :root{
+    --ink:#2E241C; --muted:#8A7A6A; --line:#EADFCF; --accent:#6F4E37; --accent-dark:#5C3F2C;
+    --soft:#F6EFE4; --ok:#5BA267; --danger:#B0574C; --card:rgba(255,255,255,.92);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink); font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 8% -8%, #FFF9F0 0%, rgba(255,249,240,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #F7EFE3 0%, rgba(247,239,227,0) 55%),
+      #FBF8F3;
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:24px 20px 64px}
+  .badge{display:inline-block;font-size:10.5px;letter-spacing:.16em;font-weight:800;color:#A9845F;background:#F3E7D7;padding:5px 10px;border-radius:999px}
+  h1{font-size:2.05rem;letter-spacing:-.02em;margin:10px 0 6px}
+  .hero p{color:var(--muted);margin:0 0 18px}
+  .grid{display:grid;grid-template-columns:.92fr 1.08fr;gap:24px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(110,86,60,.06);padding:20px}
+  .card h2{font-size:1.12rem;margin:0 0 4px}
+  .caption{font-size:.82rem;color:var(--muted);margin:0 0 14px}
+  label.f-label{display:block;font-size:.82rem;font-weight:700;color:var(--ink);margin:12px 0 6px}
+  input[type="text"],input[type="number"],select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font:inherit;font-size:.94rem;color:var(--ink);
+  }
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .menu-meta{font-size:.78rem;color:#9C8C7B;margin-top:6px}
+  .radio-row{display:flex;gap:18px;align-items:center}
+  .radio-row label{display:inline-flex;gap:6px;align-items:center;font-weight:700;cursor:pointer}
+  .only-temp{font-size:.82rem;color:#8A6A4B;background:#F6EFE4;border-radius:10px;padding:7px 11px;font-weight:600}
+  .opt-title{font-size:.8rem;font-weight:800;margin:14px 0 6px}
+  .check-row{display:flex;gap:22px;flex-wrap:wrap}
+  .check-row label{display:inline-flex;gap:7px;align-items:center;cursor:pointer;font-weight:600}
+  .price-box{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;margin:16px 0 12px}
+  .price-box span{font-size:.84rem;color:var(--muted);font-weight:700}
+  .price-box b{font-size:1.3rem;color:var(--accent)}
+  button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;cursor:pointer}
+  button:hover{border-color:#D8C6A8}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#FFF8EE;width:100%}
+  button.primary:hover{background:var(--accent-dark)}
+  button.primary.flash-ok{background:var(--ok);border-color:var(--ok)}
+  button.primary.flash-fail{background:var(--danger);border-color:var(--danger)}
+  button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .live-head{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem;margin-bottom:12px}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#5BA267;box-shadow:0 0 0 0 rgba(91,162,103,.55);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,162,103,.45)}70%{box-shadow:0 0 0 8px rgba(91,162,103,0)}100%{box-shadow:0 0 0 0 rgba(91,162,103,0)}}
+  .live-sub{margin-left:auto;font-size:.72rem;font-weight:600;color:#A1927F;white-space:nowrap}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  .metric .m-label{font-size:.78rem;font-weight:700;color:var(--muted)}
+  .metric .m-value{font-size:1.4rem;font-weight:800;margin-top:2px}
+  .person-head{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px}
+  .person-name{font-weight:800}
+  .person-meta{font-size:.76rem;font-weight:700;color:#A1927F}
+  .order-row{display:grid;grid-template-columns:1fr auto 34px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #F1E9DC}
+  .order-row:last-child{border-bottom:none}
+  .order-line{font-size:.92rem;line-height:1.5}
+  .chip{display:inline-block;font-size:.66rem;font-weight:800;color:#6F4E37;background:#F1E5D5;border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:2px}
+  .qty{font-size:.8rem;color:var(--muted);margin-left:5px}
+  .opt{font-size:.78rem;color:#9C8C7B}
+  .row-price{text-align:right;font-weight:700;white-space:nowrap}
+  .del-btn{border:none;background:transparent;color:#B08968;font-size:1rem;padding:4px}
+  .empty{text-align:center;color:#A1927F;font-size:.92rem;line-height:1.7;border:1.5px dashed var(--line);border-radius:16px;padding:34px 16px;background:rgba(255,255,255,.5)}
+  .banner{display:none;border-radius:12px;padding:11px 14px;font-size:.88rem;font-weight:600;margin-bottom:12px}
+  .banner.error{display:block;background:#FAE9E6;border:1px solid #EBC4BC;color:#8C352A}
+  .banner.warn{display:block;background:#FFF3D6;border:1px solid #EAD9A0;color:#7A5B00}
+  .summary-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
+  .summary-head h2{margin:0;font-size:1.3rem}
+  .summary-head .spacer{flex:1}
+  .toggle-wrap{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+  .summary-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .summary-actions .primary{width:auto}
+  .summary-actions .hint{font-size:.8rem;color:var(--muted)}
+  pre#summaryText{
+    background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    font-family:ui-monospace,Consolas,"Malgun Gothic",monospace;font-size:.86rem;line-height:1.65;
+    white-space:pre-wrap;word-break:break-word;margin:0;
+  }
+  .confirm-box{display:none;background:#FAE9E6;border:1px solid #EBC4BC;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600;color:#8C352A}
+  .confirm-box.show{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:#FFF8EE;
+    padding:11px 18px;border-radius:999px;font-weight:700;font-size:.9rem;opacity:0;transition:all .25s ease;pointer-events:none;z-index:50;
+  }
+  #toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="badge">CACHI · ENJOY SWEET MOMENT</span>
+    <h1>☕ 부서 주문 취합</h1>
+    <p>메뉴를 골라 담으면 모두의 화면에 실시간으로 반영됩니다. 누구나 주문을 넣고 뺄 수 있어요.</p>
+  </div>
+
+  <div id="connError" class="banner error" role="alert"></div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="formTitle">
+      <h2 id="formTitle">🛒 주문 담기</h2>
+      <p class="caption">이름과 메뉴를 고르고 아래 버튼을 누르면 바로 공유됩니다.</p>
+      <form id="orderForm">
+        <label class="f-label" for="nameInput">주문자 이름</label>
+        <input type="text" id="nameInput" maxlength="20" placeholder="예: 김철수" autocomplete="off">
+
+        <label class="f-label" for="menuSelect">메뉴</label>
+        <select id="menuSelect"></select>
+        <div class="menu-meta" id="menuMeta"></div>
+
+        <div id="tempBothWrap">
+          <label class="f-label">온도</label>
+          <div class="radio-row">
+            <label><input type="radio" name="temp" value="ICE" checked> ICE</label>
+            <label><input type="radio" name="temp" value="HOT"> HOT</label>
+          </div>
+        </div>
+        <div id="tempOnlyWrap" class="only-temp" style="display:none;margin-top:12px"></div>
+
+        <label class="f-label" for="qtyInput">수량</label>
+        <input type="number" id="qtyInput" min="1" max="20" step="1" value="1">
+
+        <div id="optionsBox"></div>
+
+        <label class="f-label" for="noteInput">요청사항</label>
+        <input type="text" id="noteInput" maxlength="60" placeholder="예: 얼음 적게, 덜 달게 (선택)" autocomplete="off">
+
+        <div class="price-box"><span id="priceLabel">예상 금액 · 1잔</span><b id="priceValue">-</b></div>
+        <button type="submit" class="primary" id="submitBtn">주문 추가</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="liveTitle">
+      <div class="live-head"><span class="live-dot"></span><span id="liveTitle">실시간 주문 현황</span><span class="live-sub" id="refreshHint">2초 자동 갱신</span></div>
+      <div class="metrics">
+        <div class="metric"><div class="m-label">참여 인원</div><div class="m-value" id="mPeople">0명</div></div>
+        <div class="metric"><div class="m-label">총 잔 수</div><div class="m-value" id="mCups">0잔</div></div>
+        <div class="metric"><div class="m-label">총 금액</div><div class="m-value" id="mAmount">0원</div></div>
+      </div>
+      <div class="card" id="ordersCard">
+        <div id="ordersList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="summary-head">
+    <h2>📋 취합 결과</h2>
+    <span class="spacer"></span>
+    <label class="toggle-wrap"><input type="checkbox" id="autoToggle" checked> 자동 갱신</label>
+    <button type="button" id="refreshBtn" title="지금 새로고침">🔄</button>
+  </div>
+
+  <div class="summary-actions">
+    <button type="button" class="primary" id="copyBtn">📋 취합 결과 복사</button>
+    <button type="button" id="downloadBtn">⬇️ txt 저장</button>
+    <button type="button" id="clearBtn">🧹 전체 비우기</button>
+    <span class="hint">복사 버튼을 누르면 클립보드에 담깁니다. 아래 텍스트를 직접 선택해도 됩니다.</span>
+  </div>
+
+  <div class="confirm-box" id="confirmBox">
+    <span>모든 주문을 삭제할까요? 되돌릴 수 없습니다.</span>
+    <button type="button" class="danger" id="confirmClearBtn">삭제</button>
+    <button type="button" id="cancelClearBtn">취소</button>
+  </div>
+
+  <pre id="summaryText">불러오는 중…</pre>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+let PRICE_UNIT = 1000;
+let ADDON_PRICE = 0.5;
+let CATEGORY_ICON = {};
+let menuItems = [];
+let summaryText = "";
+let pollTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  form: $("orderForm"), name: $("nameInput"), menu: $("menuSelect"), menuMeta: $("menuMeta"),
+  tempBothWrap: $("tempBothWrap"), tempOnlyWrap: $("tempOnlyWrap"), qty: $("qtyInput"),
+  optionsBox: $("optionsBox"), note: $("noteInput"), priceLabel: $("priceLabel"), priceValue: $("priceValue"),
+  connError: $("connError"), ordersList: $("ordersList"),
+  mPeople: $("mPeople"), mCups: $("mCups"), mAmount: $("mAmount"),
+  autoToggle: $("autoToggle"), refreshHint: $("refreshHint"),
+  copyBtn: $("copyBtn"), summaryTextEl: $("summaryText"), toast: $("toast"),
+  clearBtn: $("clearBtn"), confirmBox: $("confirmBox"),
+};
+
+function won(value) {
+  return Math.round(Number(value) * PRICE_UNIT).toLocaleString("ko-KR") + "원";
+}
+function currentItem() {
+  return menuItems.find((it) => it.name === els.menu.value) || menuItems[0] || null;
+}
+function toast(message) {
+  els.toast.textContent = message;
+  els.toast.classList.add("show");
+  window.setTimeout(() => els.toast.classList.remove("show"), 2200);
+}
+function showError(message) {
+  if (!message) { els.connError.className = "banner error"; els.connError.style.display = "none"; els.connError.textContent = ""; return; }
+  els.connError.className = "banner error"; els.connError.style.display = "block"; els.connError.textContent = message;
+}
+async function apiError(resp) {
+  let detail = "";
+  try { const data = await resp.json(); detail = data.detail || data.message || ""; } catch (e) {}
+  if (Array.isArray(detail)) detail = detail.map((d) => d.msg || JSON.stringify(d)).join(", ");
+  return detail || ("요청 실패 (HTTP " + resp.status + ")");
+}
+
+function collectOptions(item) {
+  const chosen = [];
+  if (!item) return chosen;
+  if (item.coffee) {
+    if ($("optDecaf") && $("optDecaf").checked) chosen.push("디카페인");
+    if ($("optShot") && $("optShot").checked) chosen.push("샷 추가");
+  }
+  if (item.milk) {
+    const v = $("optMilk") ? $("optMilk").value : "";
+    if (v === "두유") chosen.push("두유");
+    else if (v === "오트밀크") chosen.push("오트밀크");
+  }
+  if (item.syrup) {
+    const v = $("optSyrup") ? $("optSyrup").value : "";
+    if (v && v !== "없음") chosen.push(v);
+  }
+  return chosen;
+}
+
+function updatePrice() {
+  const item = currentItem();
+  const qty = Math.max(1, Math.min(20, parseInt(els.qty.value || "1", 10) || 1));
+  if (!item) { els.priceValue.textContent = "-"; return; }
+  const unit = item.price + ADDON_PRICE * collectOptions(item).length;
+  els.priceLabel.textContent = "예상 금액 · " + qty + "잔";
+  els.priceValue.textContent = won(unit * qty);
+}
+
+function renderOptions(item) {
+  els.optionsBox.textContent = "";
+  if (!item) return;
+  if (item.temp === "BOTH") {
+    els.tempBothWrap.style.display = "";
+    els.tempOnlyWrap.style.display = "none";
+  } else {
+    els.tempBothWrap.style.display = "none";
+    els.tempOnlyWrap.style.display = "";
+    els.tempOnlyWrap.textContent = "🌡️ " + item.temp + " 전용 메뉴입니다";
+  }
+  if (!item.coffee && !item.milk && !item.syrup) { updatePrice(); return; }
+
+  const title = document.createElement("div");
+  title.className = "opt-title"; title.textContent = "옵션";
+  els.optionsBox.appendChild(title);
+
+  if (item.coffee) {
+    const row = document.createElement("div"); row.className = "check-row";
+    [["optDecaf", "디카페인 변경 (+500원)"], ["optShot", "샷 추가 (+500원)"]].forEach(([id, labelText]) => {
+      const lab = document.createElement("label");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id;
+      cb.addEventListener("change", updatePrice);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(labelText));
+      row.appendChild(lab);
+    });
+    els.optionsBox.appendChild(row);
+  }
+  if (item.milk) {
+    const lab = document.createElement("label"); lab.className = "f-label"; lab.htmlFor = "optMilk"; lab.textContent = "우유 변경";
+    const sel = document.createElement("select"); sel.id = "optMilk";
+    [["", "우유 그대로"], ["두유", "두유로 변경 (+500원)"], ["오트밀크", "오트밀크로 변경 (+500원)"]].forEach(([v, t]) => {
+      const op = document.createElement("option"); op.value = v; op.textContent = t; sel.appendChild(op);
+    });
+    sel.addEventListener("change", updatePrice);
+    els.optionsBox.appendChild(lab); els.optionsBox.appendChild(sel);
+  }
+  if (item.syrup) {
+    const lab = document.createElement("label"); lab.className = "f-label"; lab.htmlFor = "optSyrup"; lab.textContent = "시럽 추가";
+    const sel = document.createElement("select"); sel.id = "optSyrup";
+    [["없음", "시럽 없음"], ["카라멜 시럽", "카라멜 시럽 (+500원)"], ["바닐라 시럽", "바닐라 시럽 (+500원)"], ["헤이즐넛 시럽", "헤이즐넛 시럽 (+500원)"]].forEach(([v, t]) => {
+      const op = document.createElement("option"); op.value = v; op.textContent = t; sel.appendChild(op);
+    });
+    sel.addEventListener("change", updatePrice);
+    els.optionsBox.appendChild(lab); els.optionsBox.appendChild(sel);
+  }
+  updatePrice();
+}
+
+function onMenuChanged() {
+  const item = currentItem();
+  if (!item) return;
+  els.menuMeta.textContent = (CATEGORY_ICON[item.category] || "") + " " + item.category + " · 기본 " + won(item.price);
+  els.qty.value = "1";
+  renderOptions(item);
+}
+
+async function loadMenu() {
+  const resp = await fetch("/api/menu", { cache: "no-store" });
+  if (!resp.ok) throw new Error(await apiError(resp));
+  const data = await resp.json();
+  PRICE_UNIT = data.price_unit || 1000;
+  ADDON_PRICE = data.addon_price != null ? data.addon_price : 0.5;
+  CATEGORY_ICON = data.category_icons || {};
+  menuItems = data.items || [];
+  els.menu.textContent = "";
+  (data.categories || []).forEach((cat) => {
+    const group = document.createElement("optgroup");
+    group.label = (CATEGORY_ICON[cat] || "") + " " + cat;
+    menuItems.filter((it) => it.category === cat).forEach((it) => {
+      const op = document.createElement("option");
+      op.value = it.name;
+      op.textContent = (CATEGORY_ICON[it.category] || "") + " " + it.name + (it.new ? " 🆕" : "") + " · " + won(it.price);
+      group.appendChild(op);
+    });
+    els.menu.appendChild(group);
+  });
+  const preferred = menuItems.some((it) => it.name === "아메리카노") ? "아메리카노" : (menuItems[0] && menuItems[0].name);
+  if (preferred) els.menu.value = preferred;
+  onMenuChanged();
+}
+
+function renderOrders(orders) {
+  const people = new Set(orders.map((o) => o.name));
+  const cups = orders.reduce((s, o) => s + Number(o.qty || 0), 0);
+  const amount = orders.reduce((s, o) => s + Number(o.qty || 0) * Number(o.unit_price || 0), 0);
+  els.mPeople.textContent = people.size + "명";
+  els.mCups.textContent = cups + "잔";
+  els.mAmount.textContent = won(amount);
+
+  els.ordersList.textContent = "";
+  if (!orders.length) {
+    const empty = document.createElement("div"); empty.className = "empty";
+    empty.innerHTML = "아직 담긴 주문이 없어요.<br>왼쪽 폼에서 첫 주문을 담아 보세요.";
+    els.ordersList.appendChild(empty);
+    return;
+  }
+  const groups = new Map();
+  orders.forEach((o) => {
+    if (!groups.has(o.name)) groups.set(o.name, []);
+    groups.get(o.name).push(o);
+  });
+  groups.forEach((rows, name) => {
+    const qty = rows.reduce((s, r) => s + Number(r.qty || 0), 0);
+    const subtotal = rows.reduce((s, r) => s + Number(r.qty || 0) * Number(r.unit_price || 0), 0);
+    const head = document.createElement("div"); head.className = "person-head";
+    const nameEl = document.createElement("span"); nameEl.className = "person-name"; nameEl.textContent = name;
+    const metaEl = document.createElement("span"); metaEl.className = "person-meta";
+    metaEl.textContent = qty + "잔 · " + won(subtotal);
+    head.appendChild(nameEl); head.appendChild(metaEl);
+    els.ordersList.appendChild(head);
+
+    rows.forEach((order) => {
+      const row = document.createElement("div"); row.className = "order-row";
+      const left = document.createElement("div");
+      const line = document.createElement("div"); line.className = "order-line";
+      const b = document.createElement("b"); b.textContent = order.menu;
+      const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = order.temp;
+      const q = document.createElement("span"); q.className = "qty"; q.textContent = "×" + order.qty;
+      line.appendChild(b); line.appendChild(chip); line.appendChild(q);
+      left.appendChild(line);
+      const extras = [];
+      if (order.options && order.options.length) extras.push(order.options.join(", "));
+      if (order.note) extras.push("📝 " + order.note);
+      if (extras.length) {
+        const opt = document.createElement("div"); opt.className = "opt"; opt.textContent = extras.join(" · ");
+        left.appendChild(opt);
+      }
+      const price = document.createElement("div"); price.className = "row-price";
+      price.textContent = won(Number(order.qty || 0) * Number(order.unit_price || 0));
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "del-btn"; del.textContent = "✕";
+      del.title = "이 주문 삭제"; del.dataset.id = String(order.id);
+      row.appendChild(left); row.appendChild(price); row.appendChild(del);
+      els.ordersList.appendChild(row);
+    });
+  });
+}
+
+async function refreshState() {
+  try {
+    const resp = await fetch("/api/state", { cache: "no-store" });
+    if (!resp.ok) throw new Error(await apiError(resp));
+    const data = await resp.json();
+    showError("");
+    summaryText = data.summary_text || "";
+    els.summaryTextEl.textContent = summaryText;
+    renderOrders(data.orders || []);
+    return true;
+  } catch (err) {
+    showError("Supabase에서 주문을 불러오지 못했습니다. 연결 설정을 확인해 주세요. (" + err.message + ")");
+    return false;
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  if (!els.autoToggle.checked) { els.refreshHint.textContent = "자동 갱신 꺼짐"; return; }
+  els.refreshHint.textContent = "2초 자동 갱신";
+  pollTimer = window.setInterval(refreshState, 2000);
+}
+function stopPolling() { if (pollTimer) { window.clearInterval(pollTimer); pollTimer = null; } }
+
+els.menu.addEventListener("change", onMenuChanged);
+els.qty.addEventListener("input", updatePrice);
+document.querySelectorAll('input[name="temp"]').forEach((r) => r.addEventListener("change", updatePrice));
+els.autoToggle.addEventListener("change", () => { startPolling(); if (els.autoToggle.checked) refreshState(); });
+$("refreshBtn").addEventListener("click", refreshState);
+
+els.form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const item = currentItem();
+  const name = els.name.value.trim().replace(/\s+/g, " ");
+  if (!item) return;
+  if (!name) { toast("주문자 이름을 입력해 주세요."); els.name.focus(); return; }
+  const tempRadio = document.querySelector('input[name="temp"]:checked');
+  const temp = item.temp === "BOTH" ? (tempRadio ? tempRadio.value : "ICE") : item.temp;
+  const qty = Math.max(1, Math.min(20, parseInt(els.qty.value || "1", 10) || 1));
+  const payload = {
+    name: name, menu: item.name, temp: temp, qty: qty,
+    options: collectOptions(item), note: els.note.value.trim().replace(/\s+/g, " "),
+  };
+  try {
+    const resp = await fetch("/api/orders", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    if (!resp.ok) throw new Error(await apiError(resp));
+    toast(name + "님의 " + item.name + " " + qty + "잔을 담았어요!");
+    els.name.value = ""; els.note.value = ""; els.qty.value = "1";
+    renderOptions(item);
+    await refreshState();
+  } catch (err) {
+    showError("주문 저장에 실패했습니다. (" + err.message + ")");
+  }
+});
+
+els.ordersList.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button.del-btn");
+  if (!btn) return;
+  try {
+    const resp = await fetch("/api/orders/" + encodeURIComponent(btn.dataset.id), { method: "DELETE" });
+    if (!resp.ok) throw new Error(await apiError(resp));
+    await refreshState();
+  } catch (err) {
+    showError("삭제에 실패했습니다. (" + err.message + ")");
+  }
+});
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.top = "-1000px";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+els.copyBtn.addEventListener("click", async () => {
+  const original = "📋 취합 결과 복사";
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(summaryText); ok = true; }
+    else ok = fallbackCopy(summaryText);
+  } catch (e) { ok = fallbackCopy(summaryText); }
+  els.copyBtn.textContent = ok ? "✅ 복사되었습니다!" : "⚠️ 복사 실패 — 아래 텍스트를 선택하세요";
+  els.copyBtn.classList.add(ok ? "flash-ok" : "flash-fail");
+  window.setTimeout(() => { els.copyBtn.textContent = original; els.copyBtn.classList.remove("flash-ok", "flash-fail"); }, 1800);
+});
+
+$("downloadBtn").addEventListener("click", () => {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes());
+  const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "cachi_order_" + stamp + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+els.clearBtn.addEventListener("click", () => els.confirmBox.classList.add("show"));
+$("cancelClearBtn").addEventListener("click", () => els.confirmBox.classList.remove("show"));
+$("confirmClearBtn").addEventListener("click", async () => {
+  try {
+    const resp = await fetch("/api/orders", { method: "DELETE" });
+    if (!resp.ok) throw new Error(await apiError(resp));
+    els.confirmBox.classList.remove("show");
+    await refreshState();
+    toast("모든 주문을 비웠습니다.");
+  } catch (err) {
+    showError("전체 삭제에 실패했습니다. (" + err.message + ")");
+  }
+});
+
+(async function init() {
+  try { await loadMenu(); }
+  catch (err) { showError("메뉴를 불러오지 못했습니다. (" + err.message + ")"); }
+  await refreshState();
+  startPolling();
+})();
+</script>
+</body>
+</html>

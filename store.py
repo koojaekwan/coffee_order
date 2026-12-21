@@ -1,46 +1,85 @@
 """Supabase(Postgres) 기반 주문 저장소.
 
 - 주문 데이터는 Supabase 의 public.orders 테이블에 저장된다.
-- 여러 명이 동시에 접속해도 PostgREST 를 통해 안전하게 읽고 쓴다.
-- 접속 정보는 .streamlit/secrets.toml 또는 환경변수에서 읽는다.
+- 접속 정보 우선순위: 환경변수 SUPABASE_URL / SUPABASE_KEY
+  (Vercel 배포 시 사용), 없으면 로컬 개발용 .streamlit/secrets.toml.
+- Streamlit 에 의존하지 않으므로 FastAPI(Vercel)에서도 그대로 쓴다.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime
+from pathlib import Path
 
-import streamlit as st
 from supabase import Client, create_client
 
+_URL_NAMES = ("SUPABASE_URL",)
+_KEY_NAMES = ("SUPABASE_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY")
 
-def _secret(name):
+_client_cache: dict[tuple[str, str], Client] = {}
+
+
+def _read_secrets_file() -> dict:
+    path = Path(__file__).resolve().parent / ".streamlit" / "secrets.toml"
+    if not path.is_file():
+        return {}
     try:
-        value = st.secrets[name]
+        import tomllib  # Python 3.11+
+
+        with path.open("rb") as fh:
+            data = tomllib.load(fh)
+        return data if isinstance(data, dict) else {}
     except Exception:
-        value = None
-    return value or os.environ.get(name)
+        pass
+    try:
+        import toml  # 로컬 Streamlit 환경에 있을 수 있다
+
+        with path.open(encoding="utf-8") as fh:
+            data = toml.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        pass
+    # 최후 fallback: "KEY = \"value\"" 형태만 단순 파싱
+    result = {}
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        match = re.match(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', line)
+        if match:
+            result[match.group(1)] = match.group(2)
+    return result
 
 
-def is_configured():
-    return bool(_secret("SUPABASE_URL") and _secret("SUPABASE_KEY"))
+def _secret(names) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    file_values = _read_secrets_file()
+    for name in names:
+        value = file_values.get(name)
+        if value:
+            return str(value)
+    return None
 
 
-@st.cache_resource(show_spinner=False)
-def _create_client(url, key):
-    return create_client(url, key)
+def is_configured() -> bool:
+    return bool(_secret(_URL_NAMES) and _secret(_KEY_NAMES))
 
 
 def get_client() -> Client:
-    url = _secret("SUPABASE_URL")
-    key = _secret("SUPABASE_KEY")
+    url = _secret(_URL_NAMES)
+    key = _secret(_KEY_NAMES)
     if not url or not key:
         raise RuntimeError(
             "SUPABASE_URL / SUPABASE_KEY 가 설정되지 않았습니다. "
-            ".streamlit/secrets.toml 을 확인해 주세요."
+            "Vercel 환경변수 또는 로컬 .streamlit/secrets.toml 을 확인해 주세요."
         )
-    return _create_client(url, key)
+    cache_key = (url, key)
+    if cache_key not in _client_cache:
+        _client_cache[cache_key] = create_client(url, key)
+    return _client_cache[cache_key]
 
 
 def add_order(name, menu, category, temp, qty, unit_price, options, note):
